@@ -10,7 +10,7 @@ Creates a complete infrastructure setup with:
 - **1 Load Balancer** (NGINX proxy for API server)
 - **3 Master nodes** (HA control plane)
 - **2 Worker nodes** (workload execution)
-- **SSH key management**
+- **SSH access** with a key from your DigitalOcean account
 
 ## 📁 File Structure
 
@@ -20,8 +20,7 @@ terraform/
 │   ├── main.tf                    # Main infrastructure definition
 │   ├── variables.tf               # Input variables & defaults
 │   ├── outputs.tf                 # Output values (IPs)
-│   ├── providers.tf               # Provider configuration
-│   └── ssh_key.tf                 # SSH key resource
+│   └── providers.tf               # Provider configuration
 │
 ├── 🔧 Configuration
 │   ├── terraform.auto.tfvars      # Your actual values (gitignored)
@@ -79,15 +78,14 @@ terraform output worker_ips
 - Creates load balancer droplet (1x s-1vcpu-1gb)
 - Creates master nodes (3x s-2vcpu-2gb) 
 - Creates worker nodes (2x s-2vcpu-2gb)
-- Uses Ubuntu 24.10 for all nodes
+- Uses Ubuntu 24.04 for all nodes
 - Applies consistent tagging
 
 ### `variables.tf`
 **Purpose:** Define input variables with defaults
 **Variables:**
 - `do_token` - DigitalOcean API token (required)
-- `ssh_key_name` - SSH key name (required)
-- `ssh_pub_key` - SSH public key content (required)
+- `ssh_key_id` - ID of an SSH key in your DigitalOcean account (required)
 - `region` - Deployment region (default: fra1)
 - `master_count` - Number of masters (default: 3)
 - `worker_count` - Number of workers (default: 2)
@@ -96,7 +94,7 @@ terraform output worker_ips
 **Purpose:** Configure Terraform providers
 **Features:**
 - DigitalOcean provider v2.0+
-- Remote backend configuration (Terraform Cloud)
+- Local state file (`terraform.tfstate`, ignored by Git)
 - Provider version constraints
 
 ### `outputs.tf`
@@ -106,19 +104,12 @@ terraform output worker_ips
 - `master_ips` - Array of master node IPs
 - `worker_ips` - Array of worker node IPs
 
-### `ssh_key.tf`
-**Purpose:** Manage SSH key resource
-**What it does:**
-- Creates/manages SSH key in DigitalOcean
-- Used by all droplets for access
-
 ### `terraform.auto.tfvars`
 **Purpose:** Your actual configuration values (gitignored for security)
 **Required values:**
 ```hcl
-do_token     = "dop_v1_your_token_here"
-ssh_key_name = "your-key-name"
-ssh_pub_key  = "ssh-rsa AAAAB3... your-public-key"
+do_token   = "your-digitalocean-token"
+ssh_key_id = 12345678
 ```
 
 ## 🏗️ Module: droplet
@@ -189,6 +180,8 @@ region = "nyc1"  # New York instead of Frankfurt
 ```
 
 ### Scale Cluster
+The scripts expect 3 masters and 2 workers. If you change these numbers, also update `script.sh` and `lb.yml`.
+
 ```hcl
 # In terraform.auto.tfvars:
 master_count = 5  # More masters

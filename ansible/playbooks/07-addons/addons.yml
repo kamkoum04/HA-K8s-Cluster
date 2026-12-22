@@ -59,6 +59,7 @@
     - name: Display addon status
       debug:
         msg: 
+          - "✅ CNI-Calico installed successfully"
           - "✅ Helm installed successfully"
           - "✅ Metrics Server installed successfully"
           - "✅ NGINX Ingress Controller installed successfully"

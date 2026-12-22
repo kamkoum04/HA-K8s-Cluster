@@ -3,6 +3,8 @@
 # Complete deployment script - runs infrastructure + kubernetes deployment
 # This combines script.sh + deploy-k8s.sh for full automation
 
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+
 echo "🚀 Complete HA Kubernetes Cluster Deployment"
 echo "============================================="
 

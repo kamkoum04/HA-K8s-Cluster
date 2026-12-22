@@ -1,6 +1,12 @@
-variable "do_token" {}
-variable "ssh_key_name" {}
-variable "ssh_pub_key" {}
+variable "do_token" {
+  description = "DigitalOcean API token"
+  type        = string
+  sensitive   = true
+}
+variable "ssh_key_id" {
+  description = "ID of an SSH key in your DigitalOcean account (doctl compute ssh-key list --format ID,Name)"
+  type        = number
+}
 variable "region" {
   default = "fra1"
 }

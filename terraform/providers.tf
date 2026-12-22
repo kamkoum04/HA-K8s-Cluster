@@ -1,15 +1,10 @@
 terraform {
-  backend "remote" {
-    organization = "my-k8s-org"
-
-    workspaces {
-      name = "k8s-ha-cluster"
-    }
-
+  backend "local" {
+    path = "terraform.tfstate"
   }
   required_providers {
     digitalocean = {
-      source  = "digitalocean/digitalocean" 
+      source  = "digitalocean/digitalocean"
       version = "~> 2.0"
     }
   }

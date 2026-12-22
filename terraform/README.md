@@ -11,7 +11,6 @@ Creates a complete infrastructure setup with:
 - **3 Master nodes** (HA control plane)
 - **2 Worker nodes** (workload execution)
 - **SSH key management**
-- **Networking & security groups**
 
 ## 📁 File Structure
 
@@ -35,8 +34,7 @@ terraform/
 │   └── providers.tf               # Module provider requirements
 │
 └── 📚 Documentation
-    ├── README.md                  # This file
-    └── MULTI_USER_SSH.md          # SSH access documentation
+    └── README.md                  # This file
 ```
 
 ## 🚀 Quick Usage

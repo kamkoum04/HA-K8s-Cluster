@@ -24,6 +24,9 @@ Creates and manages users with different permission levels:
 
 ### Create Users
 ```bash
+# The script is in this folder, and it needs your admin kubeconfig there
+cd kubernetes/rbac
+
 # Create cluster admin
 ./user-manager.sh create admin cluster-administrator
 

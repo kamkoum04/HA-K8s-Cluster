@@ -35,6 +35,7 @@ id_rsa*
 
 # Kubernetes configs
 kubeconfig
+*-kubeconfig
 admin.conf
 
 # Sensitive files

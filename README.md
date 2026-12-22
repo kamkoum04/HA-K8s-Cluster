@@ -1,80 +1,118 @@
-# HA Kubernetes Cluster - Automated Deployment
+# HA Kubernetes Cluster
 
-🚀 **Automated High Availability Kubernetes cluster on DigitalOcean**
+A highly available Kubernetes cluster on DigitalOcean, created with one script. Terraform creates the servers, and Ansible installs Kubernetes on them with kubeadm.
 
-## What This Does
+![Architecture of the cluster: an Nginx load balancer, three masters and two workers](docs/images/architecture.png)
 
-Creates a production-ready Kubernetes cluster with:
-- **3 Master nodes** (High Availability)
-- **2 Worker nodes** 
-- **1 Load balancer** (NGINX)
-- **Automated setup** with Terraform + Ansible
+## What you get
 
-## Quick Start
+- **3 masters:** if one stops, the other two keep the cluster running.
+- **2 workers:** they run the applications.
+- **1 Nginx load balancer:** one address for the Kubernetes API.
+- **User access:** a script that creates users with their own role (RBAC).
 
-### 1. Setup
-```bash
-# Copy configuration template
-cp terraform/terraform.auto.tfvars.example terraform/terraform.auto.tfvars
+| Part | Technology |
+| --- | --- |
+| Servers | DigitalOcean, Ubuntu |
+| Automation | Terraform, Ansible, Bash |
+| Kubernetes | Kubernetes 1.33, kubeadm, containerd |
+| Network | Calico, Ingress NGINX |
+| Tools | Helm, Metrics Server |
 
-# Edit with your DigitalOcean token and SSH key
-nano terraform/terraform.auto.tfvars
+## How it works
+
+1. `full-deploy.sh` starts Terraform, which creates six servers.
+2. The script writes the server addresses into the Ansible inventory.
+3. Ansible sets up Nginx, the first master, Calico, the other masters and the workers.
+4. Ansible installs Helm, Metrics Server and Ingress NGINX.
+
+The workers and `kubectl` always use the load balancer address, so they do not depend on one master.
+
+## Quick start
+
+> [!WARNING]
+> The script creates six paid servers and does not ask for confirmation. Follow [Remove everything](#remove-everything) when you finish.
+
+You need [Terraform](https://developer.hashicorp.com/terraform/install), [Ansible](https://docs.ansible.com/ansible/latest/installation_guide/index.html), [kubectl](https://kubernetes.io/docs/tasks/tools/), `jq`, an SSH key and a [DigitalOcean API token](https://docs.digitalocean.com/reference/api/create-personal-access-token/).
+
+### 1. Set your values
+
+Create the file `terraform/terraform.auto.tfvars`. Git ignores it, so your token stays on your computer.
+
+```hcl
+do_token     = "your-digitalocean-token"
+ssh_key_name = "your-key-name"
+ssh_pub_key  = "ssh-ed25519 AAAA... you@example.com"
 ```
 
-### 2. Deploy Everything
+Then change two things for your computer:
+
+- In `script.sh` and `deploy-k8s.sh`, set the folder paths at the top to the place where you cloned this repository.
+- In `terraform/providers.tf`, set your own Terraform Cloud organization and workspace, and run `terraform login`.
+
+### 2. Create the cluster
+
 ```bash
-# One command deployment (recommended)
 ./full-deploy.sh
-
-# OR step by step:
-./script.sh        # Create infrastructure
-./deploy-k8s.sh    # Deploy Kubernetes
 ```
 
-### 3. Access Your Cluster
+You can also run the two steps one by one: `./script.sh` creates the servers, and `./deploy-k8s.sh` installs Kubernetes.
+
+### 3. Use the cluster
+
 ```bash
-# Get kubeconfig
 ansible master1 -i ansible/inventory.ini -m fetch \
-  -a "src=/home/ansible/.kube/config dest=./kubeconfig flat=yes" \
-  --become-user=ansible
+  -a "src=/home/ansible/.kube/config dest=./kubernetes/rbac/kubeconfig flat=yes"
 
-# Use cluster
-export KUBECONFIG=./kubeconfig
+export KUBECONFIG=$PWD/kubernetes/rbac/kubeconfig
 kubectl get nodes
 ```
 
-## What You Get
-
-- **Kubernetes 1.33.1** with containerd runtime
-- **Calico networking** for pods
-- **Helm package manager**
-- **Metrics server** for monitoring
-- **NGINX ingress controller**
-- **RBAC user management** system
-
-## File Structure
-
-```
-├── script.sh              # Infrastructure setup
-├── deploy-k8s.sh          # Kubernetes deployment  
-├── full-deploy.sh         # Complete automation
-├── terraform/             # Infrastructure code
-├── ansible/               # Configuration management
-└── kubernetes/rbac/       # User access control
-```
-
-## Common Commands
+## Give access to other people
 
 ```bash
-# Check cluster status
-kubectl get nodes
-kubectl get pods --all-namespaces
-
-# Scale workers (edit terraform/variables.tf then):
-terraform apply
-./deploy-k8s.sh
-
-# Destroy everything
-terraform destroy
+cd kubernetes/rbac
+./user-manager.sh create alice namespace-administrator development
+./user-manager.sh test alice namespace-administrator development
 ```
 
+| Role | What the user can do |
+| --- | --- |
+| `cluster-administrator` | Everything |
+| `namespace-administrator` | Everything in one namespace |
+| `read-only-user` | See everything, also secrets, but change nothing |
+| `pod-exec-user` | See pods and logs, and run commands in pods |
+
+Read more in the [user access guide](kubernetes/README.md).
+
+## Remove everything
+
+```bash
+terraform -chdir=terraform destroy
+```
+
+## Known limits
+
+This is a learning project. For real production use, these points need work:
+
+- There is only one load balancer. If it stops, the Kubernetes API is not reachable.
+- The load balancer sends traffic only to the Kubernetes API, not to the applications.
+- The scripts expect three masters and two workers.
+
+## Project structure
+
+```text
+full-deploy.sh      Runs the two scripts below
+script.sh           Creates the servers and writes the Ansible inventory
+deploy-k8s.sh       Installs Kubernetes with Ansible
+terraform/          Servers on DigitalOcean
+ansible/            Playbooks, one folder for each step
+kubernetes/rbac/    Roles and the user script
+docs/images/        Architecture picture
+```
+
+More details: [Terraform](terraform/README.md), [Ansible](ansible/README.md), [user access](kubernetes/README.md).
+
+## Author
+
+Hamza Kamkoum: [GitHub](https://github.com/kamkoum04)

@@ -3,8 +3,8 @@ module "lb" {
   name_prefix   = "k8s-lb"
   region        = var.region
   size          = "s-1vcpu-1gb"
-  image         = "ubuntu-24-10-x64"
-  ssh_keys      = [digitalocean_ssh_key.default.id]
+  image         = "ubuntu-24-04-x64"
+  ssh_keys      = [var.ssh_key_id]
   tags          = ["k8s", "lb"]
   droplet_count = 1
   providers = {
@@ -18,10 +18,10 @@ module "masters" {
   name_prefix   = "k8s-master"
   region        = var.region
   size          = "s-2vcpu-2gb"
-  image         = "ubuntu-24-10-x64"
-  ssh_keys      = [digitalocean_ssh_key.default.id]
+  image         = "ubuntu-24-04-x64"
+  ssh_keys      = [var.ssh_key_id]
   tags          = ["k8s", "master"]
-  droplet_count = var.master_count 
+  droplet_count = var.master_count
   providers = {
     digitalocean = digitalocean
   }
@@ -32,10 +32,10 @@ module "workers" {
   name_prefix   = "k8s-worker"
   region        = var.region
   size          = "s-2vcpu-2gb"
-  image         = "ubuntu-24-10-x64"
-  ssh_keys      = [digitalocean_ssh_key.default.id]
+  image         = "ubuntu-24-04-x64"
+  ssh_keys      = [var.ssh_key_id]
   tags          = ["k8s", "worker"]
-  droplet_count = var.worker_count 
+  droplet_count = var.worker_count
   providers = {
     digitalocean = digitalocean
   }

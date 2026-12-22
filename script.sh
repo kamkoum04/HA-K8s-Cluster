@@ -1,25 +1,45 @@
-
 #!/bin/bash
 
 # Simple script to provision infrastructure and update Ansible configs
 
-# Paths
-TERRAFORM_DIR=~/Project/playsoftintern/terraform
-ANSIBLE_DIR=~/Project/playsoftintern/ansible
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
-echo "� Starting Terraform deployment..."
+# Paths
+TERRAFORM_DIR="$SCRIPT_DIR/terraform"
+ANSIBLE_DIR="$SCRIPT_DIR/ansible"
+
+echo "📦 Starting Terraform deployment..."
+
+# Check if terraform.auto.tfvars exists
+if [ ! -f "$TERRAFORM_DIR/terraform.auto.tfvars" ]; then
+    echo "❌ Error: terraform.auto.tfvars not found!"
+    echo ""
+    echo "📝 Create it from the example:"
+    echo "   cp $TERRAFORM_DIR/terraform.auto.tfvars.example $TERRAFORM_DIR/terraform.auto.tfvars"
+    echo "   # Edit with your DigitalOcean token and SSH key ID"
+    exit 1
+fi
 
 # Run terraform
 cd "$TERRAFORM_DIR"
-terraform init
-terraform apply -auto-approve
+echo "🔄 Initializing Terraform..."
+terraform init -reconfigure || exit 1
 
-echo "� Updating Ansible configuration files..."
+echo "⏳ Applying Terraform configuration (this may take a few minutes)..."
+terraform apply -auto-approve || exit 1
+
+echo "📋 Updating Ansible configuration files..."
 
 # Extract IPs from terraform
-lb_ip=$(terraform output -raw lb_ip)
-master_ips=($(terraform output -json | jq -r '.master_ips.value[]'))
-worker_ips=($(terraform output -json | jq -r '.worker_ips.value[]'))
+lb_ip=$(terraform output -raw lb_ip 2>/dev/null)
+if [ -z "$lb_ip" ]; then
+    echo "❌ Error: Could not extract load balancer IP from Terraform output"
+    exit 1
+fi
+
+master_ips=($(terraform output -json 2>/dev/null | jq -r '.master_ips.value[]' 2>/dev/null))
+worker_ips=($(terraform output -json 2>/dev/null | jq -r '.worker_ips.value[]' 2>/dev/null))
 
 echo "Load Balancer: $lb_ip"
 echo "Masters: ${master_ips[*]}"
@@ -61,9 +81,14 @@ echo "✅ vars.yml updated"
 all_ips=("$lb_ip" "${master_ips[@]}" "${worker_ips[@]}")
 
 for ip in "${all_ips[@]}"; do
+  # Skip empty IPs
+  if [ -z "$ip" ] || [ "$ip" == "null" ]; then
+    continue
+  fi
+  
   echo "🔧 Configuring ansible user on $ip..."
 
-  ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@"$ip" "bash -s" <<'EOF'
+  ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=10 root@"$ip" "bash -s" <<'SSHEOF'
     id ansible &>/dev/null || adduser --disabled-password --gecos "" ansible
     usermod -aG sudo ansible
     echo "ansible  ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/ansible
@@ -72,9 +97,13 @@ for ip in "${all_ips[@]}"; do
     chown -R ansible:ansible /home/ansible/.ssh
     chmod 700 /home/ansible/.ssh
     chmod 600 /home/ansible/.ssh/authorized_keys
-EOF
+SSHEOF
 
-  echo "✅ Done on $ip."
+  if [ $? -eq 0 ]; then
+    echo "✅ Done on $ip."
+  else
+    echo "⚠️  Warning: Failed to configure $ip. It might not be ready yet."
+  fi
 done
 
-echo "🎉 All ready! Now run: cd $ANSIBLE_DIR && ./deploy.sh"
+echo "🎉 All ready! Now run: $SCRIPT_DIR/deploy-k8s.sh"

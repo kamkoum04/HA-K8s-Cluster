@@ -1,10 +1,11 @@
-# DigitalOcean Configuration Template
-# Copy this file to terraform.auto.tfvars and add your real values
-# terraform.auto.tfvars is ignored by git for security
+# Copy this file to terraform.auto.tfvars and set your own values.
+# terraform.auto.tfvars is ignored by Git. Never commit it.
 
-do_token     = "your_digitalocean_token_here"
-ssh_key_name = "your_ssh_key_name_here"
+do_token = "your-digitalocean-token"
 
-# Optional: Customize droplet settings
+# The ID of an SSH key that is already in your DigitalOcean account:
+#   doctl compute ssh-key list --format ID,Name
+ssh_key_id = 12345678
+
+# Optional
 # region = "nyc1"
-# size = "s-2vcpu-2gb"

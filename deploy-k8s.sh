@@ -3,7 +3,10 @@
 # Deploy Kubernetes HA cluster using Ansible
 # Run this after script.sh completes
 
-ANSIBLE_DIR=~/Project/playsoftintern/ansible
+# Get the directory where this script is located
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+ANSIBLE_DIR="$SCRIPT_DIR/ansible"
 
 echo "🚀 Starting Kubernetes HA Cluster Deployment..."
 echo "📁 Working directory: $ANSIBLE_DIR"
@@ -30,7 +33,7 @@ ansible all -i inventory.ini -m ping
 
 if [ $? -ne 0 ]; then
     echo "❌ Error: Cannot connect to some nodes. Please check SSH access."
-    echo "💡 Tip: You may need to run setup-ssh.sh first to configure SSH access."
+    echo "💡 Tip: Run script.sh again. It sets up SSH access on every server."
     exit 1
 fi
 
